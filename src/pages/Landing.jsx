@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import BrandMark from "../components/BrandMark";
-import ClassPanel from "../components/ClassPanel";
 import AssistantDemo from "../components/AssistantDemo";
 import Reveal from "../components/Reveal";
 
@@ -402,15 +401,8 @@ export default function Landing() {
         <div className="pointer-events-none absolute right-0 top-0 h-[420px] w-[420px] rounded-full bg-yellow-500/[0.06] blur-[130px]" aria-hidden="true" />
         <div className="pointer-events-none absolute bottom-0 left-0 h-[300px] w-[420px] rounded-full bg-slate-900/50 blur-[110px]" aria-hidden="true" />
 
-        <div className="relative z-10 mx-auto grid min-h-[580px] w-full max-w-6xl grid-cols-1 items-center gap-12 px-6 pb-20 pt-32 sm:px-12 sm:pb-24 sm:pt-40 lg:grid-cols-12">
-          <div className="flex flex-col justify-center text-left lg:col-span-7">
-            <div className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
-              <span className="h-1.5 w-1.5 rounded-[1px] bg-[#FFCC00]" />
-              <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-300">
-                AI performance analytics for schools
-              </span>
-            </div>
-
+        <div className="relative z-10 mx-auto flex min-h-[580px] w-full max-w-6xl flex-col justify-center px-6 pb-20 pt-32 sm:px-12 sm:pb-24 sm:pt-40">
+          <div className="flex flex-col justify-center text-left">
             <h1 className="mb-6 text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl md:text-6xl">
               Every mark.
               <br />
@@ -438,14 +430,6 @@ export default function Landing() {
                 HOW IT WORKS
               </a>
             </div>
-
-            <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-              Grade import · Early flags · Grounded chat · Exportable reports
-            </p>
-          </div>
-
-          <div className="flex items-center justify-center lg:col-span-5 lg:justify-end">
-            <ClassPanel />
           </div>
         </div>
       </section>
