@@ -1,0 +1,6 @@
+<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>ClassPulse mark</title>
+  <desc>A yellow performance pulse inside a dark rounded tile.</desc>
+  <rect x="36" y="36" width="328" height="328" rx="92" fill="#0B0F1A"/>
+  <path d="M92 212h50l26-64 40 134 34-98 20 28h46" fill="none" stroke="#FFCC00" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
