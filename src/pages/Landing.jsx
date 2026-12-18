@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import BrandMark from "../components/BrandMark";
 import AssistantDemo from "../components/AssistantDemo";
 import Reveal from "../components/Reveal";
@@ -382,6 +383,12 @@ export default function Landing() {
             >
               Live demo
             </a>
+            <Link
+              to="/login"
+              className="px-3 py-2 text-sm font-bold text-slate-900 underline decoration-slate-900/30 underline-offset-4 transition-colors hover:text-slate-950 hover:decoration-slate-900"
+            >
+              Sign in
+            </Link>
             <a
               href={PILOT_MAILTO}
               className="flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2.5 text-[10px] font-bold text-white shadow-md transition-all hover:scale-[1.02] hover:bg-slate-900 sm:px-6 sm:text-xs"
