@@ -4,7 +4,7 @@ AI-powered student performance analysis and tracking system (thesis project, `Th
 
 - **Backend:** FastAPI + SQLAlchemy in `backend/` (SQLite in development, PostgreSQL in production).
 - **Frontend:** React + Vite + Tailwind at the repo root; built to `dist/` and served by the backend on the same origin.
-- **Docs:** [`docs/deployment.md`](docs/deployment.md) (production runbook: env, PostgreSQL, nginx TLS, systemd, retention, backup/restore) and [`docs/go-live-checklist.md`](docs/go-live-checklist.md) (Appendix E gate).
+- **Docs:** [`docs/deployment.md`](docs/deployment.md) (VPS runbook: env, PostgreSQL, nginx TLS, systemd, retention, backup/restore), [`docs/deployment-vercel-supabase.md`](docs/deployment-vercel-supabase.md) (Vercel + Supabase serverless runbook) and [`docs/go-live-checklist.md`](docs/go-live-checklist.md) (Appendix E gate).
 
 ## Local development
 

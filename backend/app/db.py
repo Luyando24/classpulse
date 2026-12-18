@@ -15,6 +15,7 @@ from sqlalchemy import (
     create_engine,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
@@ -27,14 +28,21 @@ def new_code() -> str:
     return secrets.token_hex(5)
 
 
-_is_sqlite = settings.DATABASE_URL.startswith("sqlite")
-connect_args = {"check_same_thread": False} if _is_sqlite else {}
-engine = create_engine(
-    settings.DATABASE_URL,
-    future=True,
-    connect_args=connect_args,
-    pool_pre_ping=not _is_sqlite,
-)
+def engine_options(database_url: str, *, serverless: bool = False) -> dict:
+    if database_url.startswith("sqlite"):
+        return {"connect_args": {"check_same_thread": False}}
+    if serverless:
+        # Short-lived serverless instances should not hold a local pool, and
+        # psycopg prepared statements break behind the Supabase transaction pooler.
+        return {"poolclass": NullPool, "connect_args": {"prepare_threshold": None}}
+    return {"connect_args": {}, "pool_pre_ping": True}
+
+
+def build_engine(database_url: str, *, serverless: bool = False):
+    return create_engine(database_url, future=True, **engine_options(database_url, serverless=serverless))
+
+
+engine = build_engine(settings.DATABASE_URL, serverless=settings.SERVERLESS)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
@@ -198,6 +206,17 @@ class ChatMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
     session: Mapped[ChatSession] = relationship(back_populates="messages")
+
+
+class ChatDailyUsage(Base):
+    """Message counts for students who opted out of chat storage (no message text kept)."""
+
+    __tablename__ = "chat_daily_usage"
+    __table_args__ = (UniqueConstraint("student_id", "day", name="uq_chat_daily_usage_student_day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class AuditLog(Base):

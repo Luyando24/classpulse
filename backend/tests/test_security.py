@@ -25,13 +25,6 @@ def admin(db):
     return user
 
 
-@pytest.fixture(autouse=True)
-def _reset_limits():
-    chatbot._anonymous_daily_counts.clear()
-    yield
-    chatbot._anonymous_daily_counts.clear()
-
-
 # ---------- (1) role boundaries: student token calling teacher endpoints -> 403 ----------
 
 

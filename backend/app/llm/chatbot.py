@@ -3,11 +3,12 @@ import time
 from datetime import date
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit import log_action
 from app.config import settings
-from app.db import ChatMessage, ChatSession, Student, Subject, utcnow
+from app.db import ChatDailyUsage, ChatMessage, ChatSession, Student, Subject, utcnow
 from app.llm import exa_client, groq_client, guardrails, tools
 from app.privacy import scrub_text
 
@@ -46,9 +47,6 @@ Reply with JSON only, with these keys: intent (one of grades_summary, whatif_cal
 study_advice, resource_request, small_talk, out_of_scope), subject (school subject named or
 null), target_percent (number or null), topic (short study topic or null),
 wellbeing_concern (true or false). Known subjects: {subjects}."""
-
-# In-memory daily counters for students who have not consented to message storage.
-_anonymous_daily_counts: dict[tuple[int, str], int] = {}
 
 
 def _latest_session(db: Session, student_id: int, create: bool = False) -> ChatSession | None:
@@ -118,16 +116,33 @@ def messages_used_today(db: Session, student: Student) -> int:
             .scalar()
         )
         return int(count or 0)
-    today = date.today().isoformat()
-    for key in [k for k in _anonymous_daily_counts if k[1] != today]:
-        del _anonymous_daily_counts[key]
-    return _anonymous_daily_counts.get((student.id, today), 0)
+    row = (
+        db.query(ChatDailyUsage)
+        .filter_by(student_id=student.id, day=date.today())
+        .one_or_none()
+    )
+    return int(row.count) if row is not None else 0
 
 
-def _bump_anonymous_count(student: Student) -> None:
-    if not student.chat_consent:
-        key = (student.id, date.today().isoformat())
-        _anonymous_daily_counts[key] = _anonymous_daily_counts.get(key, 0) + 1
+def _bump_anonymous_count(db: Session, student: Student) -> None:
+    if student.chat_consent:
+        return
+    student_id = student.id
+    today = date.today()
+    try:
+        _increment_daily_usage(db, student_id, today)
+    except IntegrityError:
+        db.rollback()
+        _increment_daily_usage(db, student_id, today)
+
+
+def _increment_daily_usage(db: Session, student_id: int, day: date) -> None:
+    row = db.query(ChatDailyUsage).filter_by(student_id=student_id, day=day).one_or_none()
+    if row is None:
+        db.add(ChatDailyUsage(student_id=student_id, day=day, count=1))
+    else:
+        row.count += 1
+    db.commit()
 
 
 def _validate_route(route: dict):
@@ -161,7 +176,7 @@ def _wellbeing_response(db: Session, student: Student, message: str, source: str
         intent="wellbeing",
         flag=True,
     )
-    _bump_anonymous_count(student)
+    _bump_anonymous_count(db, student)
     return {"reply": guardrails.SAFE_SUPPORT_MESSAGE, "intent": "wellbeing", "sources": [], "verified": True}
 
 
@@ -184,7 +199,7 @@ def answer(db: Session, student: Student, message: str, display_name: str = "") 
         raise RateLimitExceeded("Daily chat limit reached. Please try again tomorrow.")
     if verdict == "refuse":
         _audit(db, student, "chat_refused", {"source": "pre_check"})
-        _bump_anonymous_count(student)
+        _bump_anonymous_count(db, student)
         return {"reply": guardrails.REFUSAL_MESSAGE, "intent": "refused", "sources": [], "verified": True}
 
     known_names = [display_name] if display_name else []
@@ -203,7 +218,7 @@ def answer(db: Session, student: Student, message: str, display_name: str = "") 
         return _wellbeing_response(db, student, message, source="router")
     if intent == "out_of_scope":
         _audit(db, student, "chat_refused", {"source": "router"})
-        _bump_anonymous_count(student)
+        _bump_anonymous_count(db, student)
         return {"reply": guardrails.REFUSAL_MESSAGE, "intent": intent, "sources": [], "verified": True}
 
     # 3. Retrieve facts with tools (database and, if asked, the web through Exa).
@@ -246,7 +261,7 @@ def answer(db: Session, student: Student, message: str, display_name: str = "") 
         logger.warning("Groq chat failed; returning facts fallback", exc_info=True)
         reply = "The assistant is unavailable at the moment. Here are your latest figures instead:\n" + facts
         _store_messages(db, student, [("user", message), ("assistant", reply)], intent, tool_used)
-        _bump_anonymous_count(student)
+        _bump_anonymous_count(db, student)
         logger.info("chat intent=%s verified=False fallback=unavailable latency=%.2fs",
                     intent, time.perf_counter() - started)
         return {"reply": reply, "intent": intent, "sources": [], "verified": False}
@@ -282,6 +297,6 @@ def answer(db: Session, student: Student, message: str, display_name: str = "") 
 
     # 6. Delivery: persist (with consent), log monitoring fields without message text.
     _store_messages(db, student, [("user", message), ("assistant", reply)], intent, tool_used)
-    _bump_anonymous_count(student)
+    _bump_anonymous_count(db, student)
     logger.info("chat intent=%s verified=%s latency=%.2fs", intent, verified, time.perf_counter() - started)
     return {"reply": reply, "intent": intent, "sources": web_items, "verified": verified}

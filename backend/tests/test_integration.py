@@ -2,8 +2,6 @@
 
 from dataclasses import replace
 
-import pytest
-
 from app.auth import make_token
 from app.db import AuditLog, ChatSession
 from app.llm import chatbot, guardrails
@@ -11,13 +9,6 @@ from app.llm import chatbot, guardrails
 
 def auth(user):
     return {"Authorization": f"Bearer {make_token(user)}"}
-
-
-@pytest.fixture(autouse=True)
-def _reset_limits():
-    chatbot._anonymous_daily_counts.clear()
-    yield
-    chatbot._anonymous_daily_counts.clear()
 
 
 def route(**overrides):

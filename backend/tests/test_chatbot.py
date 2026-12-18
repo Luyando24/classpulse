@@ -8,13 +8,6 @@ from app.llm import chatbot, exa_client, guardrails, summary
 from app.llm.chatbot import RateLimitExceeded
 
 
-@pytest.fixture(autouse=True)
-def _reset_limits():
-    chatbot._anonymous_daily_counts.clear()
-    yield
-    chatbot._anonymous_daily_counts.clear()
-
-
 def give_consent(db, student):
     student.chat_consent = True
     db.commit()
@@ -443,7 +436,7 @@ def test_daily_rate_limit_raises(db, school, monkeypatch):
         ChatRecorder("Your Mathematics average is 80.0%. Next step: keep practising."),
     )
 
-    chanda = school["chanda"]  # consent off: counted in memory
+    chanda = school["chanda"]  # consent off: counted in chat_daily_usage
     assert chanda.chat_consent is False
     chatbot.answer(db, chanda, "How am I doing?")
     chatbot.answer(db, chanda, "And again?")

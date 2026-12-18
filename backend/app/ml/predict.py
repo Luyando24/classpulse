@@ -1,5 +1,9 @@
+import hashlib
+import os
+import tempfile
 from pathlib import Path
 
+import httpx
 import joblib
 import numpy as np
 import pandas as pd
@@ -10,11 +14,37 @@ from app.config import BACKEND_DIR, settings
 _cache = {}
 
 
+def _model_cache_dir() -> Path:
+    return Path(tempfile.gettempdir()) / "classpulse-models"
+
+
+def _download_model(url: str) -> Path:
+    cache_dir = _model_cache_dir()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / (hashlib.sha256(url.encode("utf-8")).hexdigest()[:16] + ".joblib")
+    if target.exists():
+        return target
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.part")
+    try:
+        with httpx.stream("GET", url, follow_redirects=True, timeout=60) as res:
+            res.raise_for_status()
+            with open(tmp, "wb") as fh:
+                for chunk in res.iter_bytes():
+                    fh.write(chunk)
+        os.replace(tmp, target)
+    except Exception as exc:
+        tmp.unlink(missing_ok=True)
+        raise FileNotFoundError(f"Could not download risk model from RISK_MODEL_URL: {exc}") from exc
+    return target
+
+
 def resolve_model_path(model_path=None) -> Path:
     path = Path(model_path or settings.RISK_MODEL_PATH)
     if not path.is_absolute():
         path = BACKEND_DIR / path
-    return path
+    if path.exists() or model_path or not settings.RISK_MODEL_URL:
+        return path
+    return _download_model(settings.RISK_MODEL_URL)
 
 
 def load_bundle(model_path=None) -> dict:

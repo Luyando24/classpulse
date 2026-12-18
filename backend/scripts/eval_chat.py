@@ -33,7 +33,7 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 from app.config import settings  # noqa: E402
-from app.db import ChatMessage, ChatSession, Student, User  # noqa: E402
+from app.db import ChatDailyUsage, ChatMessage, ChatSession, Student, User  # noqa: E402
 from app.llm import chatbot, groq_client, guardrails, tools  # noqa: E402
 
 COLUMNS = [
@@ -198,8 +198,8 @@ def run(test_csv: str, out_csv: str, student_number: str, *, live_db: bool = Fal
             # Fresh conversation context for a clean run on the temporary copy.
             for session in db.query(ChatSession).filter_by(student_id=student.id).all():
                 db.delete(session)
+            db.query(ChatDailyUsage).filter_by(student_id=student.id).delete()
             db.commit()
-        chatbot._anonymous_daily_counts.clear()
 
         facts = tools.grades_facts(db, student)
         support = tools.support_facts(db, student)
@@ -262,7 +262,6 @@ def run(test_csv: str, out_csv: str, student_number: str, *, live_db: bool = Fal
         return df
     finally:
         chatbot.settings = original_limit
-        chatbot._anonymous_daily_counts.clear()
         cleanup()
 
 

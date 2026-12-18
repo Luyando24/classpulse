@@ -58,8 +58,16 @@ def test_production_validation_rejects_short_secret_but_accepts_explicit_config(
 
 
 def test_create_app_refuses_unsafe_production_config():
+    unsafe = replace(
+        settings,
+        ENVIRONMENT="production",
+        SECRET_KEY=DEV_SECRET_KEY,
+        DEMO_MODE=False,
+        DATABASE_URL="sqlite:///./classpulse.db",
+        CORS_ORIGINS=(),
+    )
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
-        create_app(replace(settings, ENVIRONMENT="production"))
+        create_app(unsafe)
     assert create_app(valid_production()).title.startswith("ClassPulse")
 
 

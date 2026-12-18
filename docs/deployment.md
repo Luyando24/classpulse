@@ -4,6 +4,14 @@ Phase 7 deployment readiness for `Thesis v2.0.md` (Appendix E). This runbook
 describes how a production instance is provisioned and verified; the current
 repository has been verified locally with SQLite and mocked/absent AI keys.
 
+Hosting targets:
+
+- **VPS** (this runbook): systemd + nginx TLS + local PostgreSQL, cron files.
+- **Vercel + Supabase** (managed/serverless): see
+  `docs/deployment-vercel-supabase.md`. The same code runs there via the
+  repo-root `main.py` entrypoint, Supabase transaction pooler, Vercel Cron for
+  retention and optional `RISK_MODEL_URL` loading.
+
 ## Topology
 
 ```
@@ -39,6 +47,9 @@ owner `root:classpulse`) and set:
 | `CHAT_DAILY_LIMIT` | `30` | Per-student daily chat limit (HTTP 429 when exceeded). |
 | `JWT_EXPIRE_HOURS` | `8` | Session token lifetime. |
 | `RISK_MODEL_PATH` | `./models/risk_model.joblib` | Model bundle trained on the school's own data. |
+| `RISK_MODEL_URL` | empty | Optional HTTPS URL used when `RISK_MODEL_PATH` is missing (e.g. Supabase Storage on Vercel). |
+| `CRON_SECRET` | random 16+ chars (or empty) | Bearer token for `GET/POST /api/cron/retention` used by Vercel Cron; empty disables the endpoint (503). |
+| `SERVERLESS` | `0` on VPS | Auto-enabled when `VERCEL` is set; uses `NullPool` and disables psycopg prepared statements for poolers. |
 
 `app.config.validate_production_settings` runs on start-up: with
 `ENVIRONMENT=production` the API refuses to start if `SECRET_KEY` is the dev
@@ -114,9 +125,10 @@ PostgreSQL, or `CORS_ORIGINS` contains `*`
 
 ## Data retention and deletion schedule
 
-Policy: chat messages, chat sessions emptied by the purge and audit-log entries
-older than `RETENTION_DAYS` (default 365 days, set by the school's policy) are
-deleted. Student, grade, assessment and prediction records are not touched by
+Policy: chat messages, chat sessions emptied by the purge, per-day anonymous chat
+counters (`chat_daily_usage`, kept for students who opted out of chat storage)
+and audit-log entries older than `RETENTION_DAYS` (default 365 days, set by the
+school's policy) are deleted. Student, grade, assessment and prediction records are not touched by
 the purge; removing a student or class is done deliberately by the
 administrator (cascade deletes grades, chat history, predictions, goals and
 interventions).
@@ -125,6 +137,9 @@ interventions).
 - CLI: `backend/scripts/retention_purge.py [--days N] [--dry-run]`.
 - Admin API: `POST /api/admin/retention/purge?dry_run=true|false[&days=N]`
   (admin only; the purge is logged as a `data_retention_purge` audit entry).
+- Scheduler endpoint (Vercel Cron or any external cron): `GET|POST /api/cron/retention`
+  with `Authorization: Bearer $CRON_SECRET`; returns 503 when `CRON_SECRET` is
+  unset and 401 on a missing/wrong token.
 - Dry run on the dev database (2026-12-18, `RETENTION_DAYS=365`) reported 0
   expired chat/audit rows; unit tests in `tests/test_deploy.py` verify that
   expired messages/sessions/audit entries are deleted and recent data is kept.

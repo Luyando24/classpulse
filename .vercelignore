@@ -1,0 +1,14 @@
+# Local-only files skipped when uploading a CLI deployment to Vercel.
+# Git deployments already ignore these via .gitignore.
+backend/.venv/
+backend/.env
+backend/.env.*
+backend/*.db
+backend/*.db-journal
+backend/data/
+backend/tests/
+backend/.pytest_cache/
+node_modules/
+backups/
+evaluation/output/
+.qodo/

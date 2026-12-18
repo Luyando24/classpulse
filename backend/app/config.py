@@ -21,12 +21,24 @@ def _csv(name: str) -> list[str]:
     return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
 
 
+def normalize_database_url(url: str) -> str:
+    """Use the installed psycopg driver for plain Postgres URLs copied from providers."""
+    value = (url or "").strip()
+    for prefix in ("postgres://", "postgresql://", "postgresql+psycopg2://"):
+        if value.startswith(prefix):
+            return "postgresql+psycopg://" + value.split("://", 1)[1]
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     ENVIRONMENT: str = (os.getenv("ENVIRONMENT", "development").strip().lower() or "development")
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./classpulse.db")
+    DATABASE_URL: str = normalize_database_url(os.getenv("DATABASE_URL", "sqlite:///./classpulse.db"))
     SECRET_KEY: str = os.getenv("SECRET_KEY", DEV_SECRET_KEY)
     JWT_EXPIRE_HOURS: int = int(os.getenv("JWT_EXPIRE_HOURS", "8"))
+    # Serverless hosts (Vercel) need NullPool + no prepared statements for the Supabase pooler.
+    SERVERLESS: bool = _bool("SERVERLESS", default=bool(os.getenv("VERCEL")))
+    CRON_SECRET: str = os.getenv("CRON_SECRET", "")
 
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
     GROQ_MAIN_MODEL: str = os.getenv("GROQ_MAIN_MODEL", "llama-3.3-70b-versatile")
@@ -36,6 +48,8 @@ class Settings:
 
     PASS_MARK: float = float(os.getenv("PASS_MARK", "50"))
     RISK_MODEL_PATH: str = os.getenv("RISK_MODEL_PATH", str(BACKEND_DIR / "models" / "risk_model.joblib"))
+    # Optional HTTPS URL (e.g. Supabase Storage) used when RISK_MODEL_PATH is absent (serverless hosts)
+    RISK_MODEL_URL: str = os.getenv("RISK_MODEL_URL", "")
     FRONTEND_DIST: str = os.getenv("FRONTEND_DIST") or str(REPO_DIR / "dist")
 
     CHAT_DAILY_LIMIT: int = int(os.getenv("CHAT_DAILY_LIMIT", "30"))

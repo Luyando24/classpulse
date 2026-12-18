@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm ci && npm run build",
+  "functions": {
+    "main.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/**,dist-ssr/**,backend/.venv/**,backend/data/**,backend/*.db,backend/*.db-journal,backend/tests/**,backend/.pytest_cache/**,backend/.env,backend/.env.*,backend/scripts/**,evaluation/**,backups/**,deploy/**,docs/**,public/**,src/**,index.html,package.json,package-lock.json,vite.config.js,postcss.config.js,tailwind.config.js,Thesis v2.0.md,.qodo/**,.git/**}"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/retention",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import Settings, settings, validate_production_settings
 from app.routers import admin as admin_router
 from app.routers import auth as auth_router
+from app.routers import cron as cron_router
 from app.routers import student as student_router
 from app.routers import teacher as teacher_router
 
@@ -57,6 +58,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     app.include_router(teacher_router.router, prefix="/api")
     app.include_router(student_router.router, prefix="/api")
     app.include_router(admin_router.router, prefix="/api")
+    app.include_router(cron_router.router, prefix="/api")
 
     @app.get("/api/health")
     def health():

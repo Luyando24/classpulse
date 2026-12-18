@@ -27,6 +27,7 @@ def test_schema_contains_all_designed_tables():
         "interventions",
         "chat_sessions",
         "chat_messages",
+        "chat_daily_usage",
         "audit_log",
     }
 
