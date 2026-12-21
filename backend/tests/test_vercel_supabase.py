@@ -131,7 +131,7 @@ def test_root_main_entrypoint_exposes_fastapi_app():
     spec.loader.exec_module(module)
     with TestClient(module.app) as c:
         res = c.get("/api/health")
-    assert res.status_code == 200 and res.json() == {"status": "ok"}
+    assert res.status_code == 200 and res.json()["status"] == "ok"
 
 
 def test_vercel_config_and_entrypoint_files_are_consistent():

@@ -104,7 +104,7 @@ PostgreSQL, or `CORS_ORIGINS` contains `*`
     ```bash
     curl -s http://classpulse.school.example/ -o /dev/null -w '%{http_code} %{redirect_url}\n'  # 301 -> https
     curl -sI https://classpulse.school.example/ | grep -iE 'strict-transport|x-frame|x-content-type'
-    curl -s https://classpulse.school.example/api/health                           # {"status":"ok"}
+    curl -s https://classpulse.school.example/api/health                           # {"status":"ok","environment":"production","database":"postgresql"}
     curl -s https://classpulse.school.example/student | grep -q '<div id="root">' # SPA fallback
     curl -s https://classpulse.school.example/api/teacher/classes                  # 401 without token
     ```

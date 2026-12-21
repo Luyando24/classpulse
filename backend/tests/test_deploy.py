@@ -133,7 +133,7 @@ def test_built_frontend_is_served_same_origin_with_spa_fallback(dist_dir):
         assert svg.status_code == 200 and "<svg/>" in svg.text
 
         health = c.get("/api/health")
-        assert health.status_code == 200 and health.json() == {"status": "ok"}
+        assert health.status_code == 200 and health.json()["status"] == "ok"
         missing = c.get("/api/does-not-exist")
         assert missing.status_code == 404 and missing.json()["detail"] == "Not found"
 

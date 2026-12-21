@@ -62,7 +62,8 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok"}
+        database = "sqlite" if cfg.DATABASE_URL.startswith("sqlite") else "postgresql"
+        return {"status": "ok", "environment": cfg.ENVIRONMENT, "database": database}
 
     _mount_frontend(app, Path(cfg.FRONTEND_DIST))
     return app

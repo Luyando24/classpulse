@@ -119,7 +119,7 @@ required. `dist/**` is deliberately not excluded from the function bundle.
 
 ```bash
 BASE=https://<project>.vercel.app
-curl -s $BASE/api/health                         # {"status":"ok"}
+curl -s $BASE/api/health                         # {"status":"ok","environment":"production","database":"postgresql"}
 curl -s -o /dev/null -w '%{http_code}\n' $BASE/student          # 200 (SPA fallback, HTML)
 curl -s -o /dev/null -w '%{http_code}\n' $BASE/api/teacher/classes  # 401 without token
 curl -s -o /dev/null -w '%{http_code}\n' $BASE/api/cron/retention   # 401 without bearer
