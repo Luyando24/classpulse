@@ -140,6 +140,7 @@ def test_vercel_config_and_entrypoint_files_are_consistent():
     fn = config["functions"]["main.py"]
     assert fn["maxDuration"] >= 60
     excluded = fn["excludeFiles"]
+    assert len(excluded) <= 256
     for needle in ("backend/.venv/**", "node_modules/**", "backend/*.db", "backups/**"):
         assert needle in excluded
     assert "dist/**" not in excluded

@@ -4,7 +4,7 @@
   "functions": {
     "main.py": {
       "maxDuration": 60,
-      "excludeFiles": "{node_modules/**,dist-ssr/**,backend/.venv/**,backend/data/**,backend/*.db,backend/*.db-journal,backend/tests/**,backend/.pytest_cache/**,backend/.env,backend/.env.*,backend/scripts/**,evaluation/**,backups/**,deploy/**,docs/**,public/**,src/**,index.html,package.json,package-lock.json,vite.config.js,postcss.config.js,tailwind.config.js,Thesis v2.0.md,.qodo/**,.git/**}"
+      "excludeFiles": "{node_modules/**,backend/.venv/**,backend/data/**,backend/*.db,backend/.env*,backend/tests/**,backend/scripts/**,evaluation/**,backups/**,deploy/**,docs/**,public/**,src/**,Thesis v2.0.md,.git/**,.qodo/**}"
     }
   },
   "crons": [
